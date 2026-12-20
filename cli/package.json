@@ -1,0 +1,25 @@
+{
+  "name": "create-next-steroid",
+  "version": "0.1.0",
+  "description": "Start a clean Next.js project from the next-steroid template.",
+  "type": "module",
+  "bin": {
+    "create-next-steroid": "index.js"
+  },
+  "files": [
+    "index.js"
+  ],
+  "engines": {
+    "node": ">=20.20.2"
+  },
+  "scripts": {
+    "test": "node test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Khushal-ag/nextjs-template.git",
+    "directory": "cli"
+  },
+  "author": "Khushal Agarwal",
+  "license": "MIT"
+}
