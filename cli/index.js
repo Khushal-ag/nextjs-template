@@ -13,7 +13,7 @@ const USAGE = `Usage: create-next-steroid <project-name> [options]
   --author <name>   Your name
   --url <url>       Production site URL
   --no-install      Skip installing dependencies
-  -y, --yes         Ask no questions`;
+  --yes             Ask no questions`;
 
 function fail(message) {
   console.error(message);

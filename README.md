@@ -26,10 +26,14 @@ light · dark · system  ·  MIT
 ## Quick start
 
 ```bash
-bunx create-next-app -e "https://github.com/Khushal-ag/nextjs-template" <project-name>
+bun create next-steroid my-app
+# or
+npx create-next-steroid my-app
 ```
 
-Or clone the repo:
+This gives you a clean project with your own name and no demo page. Options are in [`cli/`](cli/README.md).
+
+Or clone this repo to work on the template itself:
 
 ```bash
 bun install
