@@ -10,7 +10,7 @@
     "index.js"
   ],
   "engines": {
-    "node": ">=22.21"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "test": "node test.js"
