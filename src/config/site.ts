@@ -28,6 +28,9 @@ export const siteConfig = {
     "Opinionated Next.js 16 starter with TypeScript, Tailwind CSS v4, light/dark/system themes, ESLint 10, Prettier, Husky, and SEO defaults. Start on product work.",
   /** Canonical base URL (no trailing slash). Override with NEXT_PUBLIC_SITE_URL. */
   url: baseUrl,
+  // `light` and `dark` match --paper in globals.css.
+  colors: { light: "#f3f1eb", dark: "#12141a" },
+
   /** Contact / team email */
   email: { team: "starkhush5@gmail.com" },
 
@@ -76,8 +79,8 @@ export const siteConfig = {
     site: "@starkhush",
   },
 
-  /** OG image URL (absolute). Default: {url}/og.png */
-  ogImage: `${baseUrl}/og.png`,
+  /** Share image. Keep the size in step with the file. */
+  ogImage: { url: `${baseUrl}/og.png`, width: 1200, height: 630 },
 
   /** robots.txt: index and follow */
   robots: {

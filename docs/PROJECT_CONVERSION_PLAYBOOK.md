@@ -71,7 +71,7 @@ Ship a Next.js 16 + React 19 + TypeScript strict + Tailwind v4 app with:
 1. Read this playbook fully once (especially CONFIG vs SHOWCASE above and [Section 17](#17-showcase-template-only--skip)).
 2. Identify the **target repo** (greenfield empty folder, existing Next app, or Vite/other).
 3. Note the target package manager. This standard prefers **Bun**. Scripts below are Bun-first; only rewrite `cleani`, `ui`, and `.husky/pre-commit` if the target is not Bun.
-4. Node.js `>=20.20.2` (from `engines.node` below).
+4. Node.js `>=22.21` (from `engines.node` below).
 5. You do **not** need the template repository. Everything required for **CONFIG** is inlined here. Showcase UI is intentionally **not** inlined for conversion.
 
 ---
@@ -82,7 +82,7 @@ Ship a Next.js 16 + React 19 + TypeScript strict + Tailwind v4 app with:
 
 | Action | Paths | Rule |
 | ------ | ----- | ---- |
-| **COPY-PASTE** (byte-for-byte from blocks below) | `next.config.ts`, `eslint.config.mjs`, `prettier.config.js`, `postcss.config.js`, `tsconfig.json`, `.editorconfig`, `.prettierignore`, `.env.example`, `components.json`, `src/lib/utils.ts`, `src/types/reset.d.ts`, `src/components/theme-provider.tsx`, `src/components/tailwind-indicator.tsx`, `src/lib/fonts.ts`, `src/styles/globals.css` (**clean baseline in Section 9 only**), `.husky/pre-commit` | Paste from this playbook. Do not invent stubs. Do **not** paste the template repo’s full showcase `globals.css`. |
+| **COPY-PASTE** (byte-for-byte from blocks below) | `next.config.ts`, `eslint.config.mjs`, `prettier.config.js`, `postcss.config.js`, `tsconfig.json`, `.editorconfig`, `.prettierignore`, `.env.example`, `components.json`, `src/lib/utils.ts`, `src/lib/json-ld.ts`, `tests/lib/json-ld.test.ts`, `AGENTS.md`, `CLAUDE.md`, `src/types/reset.d.ts`, `src/components/theme-provider.tsx`, `src/components/tailwind-indicator.tsx`, `src/lib/fonts.ts`, `src/styles/globals.css` (**clean baseline in Section 9 only**), `.husky/pre-commit` | Paste from this playbook. Do not invent stubs. Do **not** paste the template repo’s full showcase `globals.css`. |
 | **ADAPT** | `package.json` (merge scripts/deps/engines/lint-staged/overrides; keep target `name`/`version`), `src/config/site.ts` (product identity — not “Next.js Template” OG branding), `src/app/layout.tsx` (keep wiring; preserve product providers if any), `src/app/robots.ts`, `src/app/sitemap.ts`, `public/site.webmanifest`, icons / `og.png`, optional `ThemeToggle` | Match structure and contracts; fill product values. |
 | **PRESERVE** (existing apps) | Product routes, UI, business components, existing `page.tsx` content, domain styles/assets | Do **not** overwrite with template showcase or marketing page. Keep product CSS; only add the theme contract if missing. |
 | **CREATE if missing** | `src/app/page.tsx` (**minimal placeholder** only — Section 10), `loading.tsx`, `error.tsx`, `not-found.tsx`, `robots.ts`, `sitemap.ts`, `.env.example`, Husky hook | Use the blocks below. |
@@ -105,7 +105,7 @@ Delete target Vite/Webpack-only configs after migration (`vite.config.*`, `index
 
 ## 3. Target baseline
 
-- Runtime: Node.js `>=20.20.2`
+- Runtime: Node.js `>=22.21`
 - Package manager: Bun (recommended)
 - Framework: Next.js App Router (`src/app`)
 - Language: TypeScript strict + `noUncheckedIndexedAccess`
@@ -171,7 +171,7 @@ These ranges match live `package.json`. Use them as written.
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.20.2"
+    "node": ">=22.21"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": ["eslint --fix"],
@@ -206,7 +206,8 @@ Remove conflicting old tooling when present: `eslint-config-next` as sole config
   "clean": "rm -rf .next",
   "cleani": "rm -rf .next && rm -rf node_modules && bun i",
   "prepare": "husky",
-  "validate": "eslint . && tsc --noEmit && prettier --check \"**/*.{ts,tsx,mdx,json}\" --cache && next build"
+  "test": "node --test \"tests/**/*.test.ts\"",
+  "validate": "eslint . && tsc --noEmit && prettier --check \"**/*.{ts,tsx,mdx,json}\" --cache && node --test \"tests/**/*.test.ts\" && next build"
 }
 ```
 
@@ -281,6 +282,7 @@ Only apply shared pieces: TypeScript strict profile, ESLint flat (drop Next plug
     /* Bundled projects */
     "lib": ["dom", "dom.iterable", "ES2022"],
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
@@ -497,7 +499,8 @@ const imageHostnames = (process.env.NEXT_PUBLIC_IMAGE_HOSTS ?? "")
 /** Sensible CSP for a static marketing/template site without breaking Next.js. */
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  // React only needs eval in development.
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -594,7 +597,7 @@ export default nextConfig;
 | `X-Frame-Options` | `DENY` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), browsing-topics=()` |
-| `Content-Security-Policy` | Full CSP string above (includes `'unsafe-inline'` / `'unsafe-eval'` for Next; `upgrade-insecure-requests` **only in production**) |
+| `Content-Security-Policy` | Full CSP string above (includes `'unsafe-inline'`; `'unsafe-eval'` **only in development**; `upgrade-insecure-requests` **only in production**) |
 
 Do not strip CSP or HSTS “to simplify.” Do not enable remote images for `*` hosts.
 
@@ -631,21 +634,18 @@ export const outfit = Outfit({
   variable: "--font-outfit",
   subsets: ["latin"],
   display: "swap",
-  weight: ["500", "600", "700", "800"],
 });
 
 export const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "600"],
 });
 
 export const mono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500"],
 });
 ```
 
@@ -777,7 +777,13 @@ Do not ship a stub that only has `@import "tailwindcss"`. Do not paste the templ
 #### Minimal placeholder home — CREATE if greenfield and no product UI yet
 
 ```tsx
+import type { Metadata } from "next";
+
 import { siteConfig } from "@/config/site";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   return (
@@ -816,6 +822,9 @@ export const siteConfig = {
   shortName: "YOUR_SHORT_NAME",
   description: "YOUR_SITE_DESCRIPTION",
   url: baseUrl,
+  // `light` and `dark` match --paper in globals.css.
+  colors: { light: "#f3f1eb", dark: "#12141a" },
+
   email: { team: "YOUR_TEAM@example.com" },
 
   authors: [{ name: "YOUR_AUTHOR_NAME", url: "https://YOUR_AUTHOR_URL.example" }],
@@ -837,7 +846,8 @@ export const siteConfig = {
     site: "@YOUR_HANDLE",
   },
 
-  ogImage: `${baseUrl}/og.png`,
+  /** Share image. Keep the size in step with the file. */
+  ogImage: { url: `${baseUrl}/icon-512.png`, width: 512, height: 512 },
 
   robots: {
     index: true,
@@ -861,41 +871,26 @@ import { TailwindIndicator } from "@/components/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
 import { siteConfig } from "@/config/site";
 import * as fonts from "@/lib/fonts";
+import { toJsonLd } from "@/lib/json-ld";
 import { cn } from "@/lib/utils";
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": `${siteConfig.url}/#organization`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+      logo: `${siteConfig.url}/icon-512.png`,
+    },
+    {
       "@type": "WebSite",
       name: siteConfig.name,
-      alternateName: siteConfig.shortName,
       description: siteConfig.description,
       url: siteConfig.url,
       inLanguage: "en-US",
-      publisher: {
-        "@type": "Person",
-        name: siteConfig.creator,
-        url: siteConfig.authors[0]?.url,
-      },
-    },
-    {
-      "@type": "SoftwareApplication",
-      name: siteConfig.name,
-      applicationCategory: "DeveloperApplication",
-      operatingSystem: "Any",
-      url: siteConfig.url,
-      description: siteConfig.description,
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD",
-      },
-      author: {
-        "@type": "Person",
-        name: siteConfig.creator,
-        url: siteConfig.authors[0]?.url,
-      },
+      publisher: { "@id": `${siteConfig.url}/#organization` },
     },
   ],
 };
@@ -923,7 +918,7 @@ export default function RootLayout({
         >
           <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }}
           />
           {children}
           <TailwindIndicator />
@@ -941,8 +936,8 @@ export const viewport: Viewport = {
   userScalable: true,
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f1eb" },
-    { media: "(prefers-color-scheme: dark)", color: "#12141a" },
+    { media: "(prefers-color-scheme: light)", color: siteConfig.colors.light },
+    { media: "(prefers-color-scheme: dark)", color: siteConfig.colors.dark },
   ],
 };
 
@@ -959,9 +954,6 @@ export const metadata: Metadata = {
   publisher: siteConfig.publisher,
   applicationName: siteConfig.shortName,
   referrer: "origin-when-cross-origin",
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: siteConfig.robots.index,
     follow: siteConfig.robots.follow,
@@ -973,26 +965,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteConfig.url,
-    title: siteConfig.name,
-    description: siteConfig.description,
     siteName: siteConfig.name,
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1200,
-        height: 630,
-        alt: siteConfig.name,
-      },
-    ],
+    images: [{ ...siteConfig.ogImage, alt: siteConfig.name }],
   },
   twitter: {
-    card: "summary_large_image",
-    title: siteConfig.name,
-    description: siteConfig.description,
+    card: siteConfig.ogImage.width >= 1200 ? "summary_large_image" : "summary",
     site: siteConfig.twitter.site,
     creator: siteConfig.twitter.handle,
-    images: [siteConfig.ogImage],
   },
   icons: {
     icon: [
@@ -1095,13 +1074,7 @@ export default function Loading() {
 ```tsx
 "use client";
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function Error({ retry }: { retry: () => void }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-paper px-6 text-center text-ink">
       <p className="font-mono text-sm text-ink-muted">Error</p>
@@ -1109,11 +1082,11 @@ export default function Error({
         Something went wrong
       </h1>
       <p className="max-w-sm text-sm text-ink-muted">
-        {error.message || "An unexpected error occurred."}
+        An unexpected error occurred. Please try again.
       </p>
       <button
         type="button"
-        onClick={reset}
+        onClick={() => retry()}
         className="mt-2 min-h-10 bg-ink px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-accent hover:text-accent-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
       >
         Try again
@@ -1269,16 +1242,8 @@ Icons / `og.png` / `favicon.ico` are binary assets: generate product icons or ke
 ### `.env.example` — COPY-PASTE
 
 ```bash
-# Site URL (optional). Used for canonical URL, OG image, sitemap, and robots.
-# If set, overrides the default in src/config/site.ts. No trailing slash.
-# NEXT_PUBLIC_SITE_URL=https://your-domain.com
-
-# Remote image host allowlist for next/image (optional).
-# Comma-separated hostnames, https only.
-# Example: NEXT_PUBLIC_IMAGE_HOSTS=images.example.com,cdn.example.org
-# NEXT_PUBLIC_IMAGE_HOSTS=
-
-# Add other env vars as needed (e.g. API keys, feature flags).
+NEXT_PUBLIC_SITE_URL=
+NEXT_PUBLIC_IMAGE_HOSTS=
 ```
 
 ### `src/lib/utils.ts` — COPY-PASTE
@@ -1333,6 +1298,93 @@ export function TailwindIndicator() {
     </div>
   );
 }
+```
+
+### `src/lib/json-ld.ts` — COPY-PASTE
+
+```ts
+export function toJsonLd(value: unknown) {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+```
+
+### `tests/lib/json-ld.test.ts` — COPY-PASTE
+
+```ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { toJsonLd } from "../../src/lib/json-ld.ts";
+
+test("client text cannot close the script tag", () => {
+  const output = toJsonLd({ name: "</script><script>alert(1)" });
+  assert.ok(!output.includes("<"));
+  const parsed = JSON.parse(output) as { name: string };
+  assert.equal(parsed.name, "</script><script>alert(1)");
+});
+```
+
+### `AGENTS.md` — COPY-PASTE
+
+Rules for coding agents. Add them below anything Next.js has written in the file.
+
+````markdown
+# Project rules
+
+Follow these for every change.
+
+## Ways of working
+
+- Do not commit or push unless the owner asks.
+- Make the smallest complete change. Add no file, dependency, abstraction or option that nothing uses yet.
+- Ask before deleting something that is not clearly unused, or installing a new package.
+- The repo holds code and what the code needs. No plans, specs, notes, backups or scratch files.
+- Before saying a change is done, run the `validate` script and make it pass. Say what you did not test.
+- Use the package manager whose lockfile is in the repo.
+
+## Folders
+
+| Folder | Holds |
+| --- | --- |
+| `src/app` | Routes and their server actions. Files used by one route go in a `_components` folder beside it |
+| `src/components` | UI used by more than one route |
+| `src/config` | Settings values and environment checks |
+| `src/lib` | Small helpers with no business rules |
+| `src/styles`, `src/types` | CSS and type fixes |
+| `tests` | All tests, mirroring `src` |
+
+Add a folder under `src` only when there is code for it, named after what it does (`auth`, `db`, `content`).
+
+## Code
+
+- Pages and layouts are Server Components. Add `"use client"` only on the smallest part that needs the browser.
+- Read data in Server Components and change it through Server Actions. Add `src/app/api` only when something outside the site has to call it.
+- `cacheComponents` is on. Cache with `"use cache"`, `cacheLife` and `cacheTag`, call `updateTag` after a change, and wrap data that must be fresh in `<Suspense>`.
+- No hard-coded settings in logic: put limits, durations, paths, sizes and site details in `src/config`. Wording and styles stay with their screen.
+- Files that tests or `next.config.ts` load import each other by relative path with the `.ts` extension. Elsewhere use `@/`.
+- Comment only why, when the code cannot show it. Keep comments about security and data loss.
+- New logic gets a test in `tests` (`node:test`), written before the code.
+
+## Security
+
+- Treat all input as hostile and validate it on the server. Judge uploads by their bytes.
+- A Server Action is a public endpoint: check who is calling inside each one.
+- Secrets stay in untracked env files and the host. `.env.example` lists names only.
+- Do not show error details to visitors.
+- Keep the headers in `next.config.ts`. Widen the Content-Security-Policy only for a host you need.
+- Put JSON-LD on the page with `toJsonLd`.
+
+## SEO and accessibility
+
+- Site name, description, URL and share image come from `src/config/site.ts`. `public/site.webmanifest` repeats the name and colours, so keep it in step.
+- Every public page has its own title, description and canonical URL, and is listed in `sitemap.ts`. A page that sets `openGraph` must include the image and site name again.
+- Use semantic HTML, label every field, keep focus visible and respect reduced motion.
+````
+
+### `CLAUDE.md` — COPY-PASTE
+
+```markdown
+@AGENTS.md
 ```
 
 ### `.gitignore` — COPY-PASTE (recommended baseline)
@@ -1392,6 +1444,8 @@ pnpm-lock.yaml
 ```text
 .
 ├── .env.example
+├── AGENTS.md
+├── CLAUDE.md
 ├── .editorconfig
 ├── .gitignore
 ├── .prettierignore
@@ -1403,6 +1457,9 @@ pnpm-lock.yaml
 ├── postcss.config.js
 ├── prettier.config.js
 ├── tsconfig.json
+├── tests/
+│   └── lib/
+│       └── json-ld.test.ts
 ├── public/
 │   ├── favicon.ico
 │   ├── icon-192.png
@@ -1427,6 +1484,7 @@ pnpm-lock.yaml
     │   └── site.ts
     ├── lib/
     │   ├── fonts.ts
+    │   ├── json-ld.ts
     │   └── utils.ts
     ├── styles/
     │   └── globals.css
@@ -1526,6 +1584,7 @@ Finish only when all are true:
 - [ ] `src/config/site.ts` drives `layout.tsx`, `robots.ts`, `sitemap.ts` with **product** identity (not leftover template OG branding)
 - [ ] App shell includes `loading.tsx`, `error.tsx`, `not-found.tsx` (clean shells)
 - [ ] Husky pre-commit runs lint-staged (LF)
+- [ ] `AGENTS.md` and `CLAUDE.md` exist
 - [ ] No CI added unless requested
 - [ ] Existing product UI preserved (Tracks A/B) **or** greenfield uses minimal placeholder / real product page — **not** template showcase
 - [ ] No showcase components/CSS left for the user to delete

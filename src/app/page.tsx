@@ -15,25 +15,7 @@ export const metadata: Metadata = {
   title: {
     absolute: siteConfig.name,
   },
-  description: siteConfig.description,
-  openGraph: {
-    title: siteConfig.name,
-    description: siteConfig.description,
-    url: siteConfig.url,
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1200,
-        height: 630,
-        alt: siteConfig.name,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: siteConfig.name,
-    description: siteConfig.description,
-  },
+  alternates: { canonical: "/" },
 };
 
 /** Versions shown in the studio. Keep in sync with package.json majors. */

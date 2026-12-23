@@ -6,41 +6,26 @@ import { TailwindIndicator } from "@/components/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
 import { siteConfig } from "@/config/site";
 import * as fonts from "@/lib/fonts";
+import { toJsonLd } from "@/lib/json-ld";
 import { cn } from "@/lib/utils";
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": `${siteConfig.url}/#organization`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+      logo: `${siteConfig.url}/icon-512.png`,
+    },
+    {
       "@type": "WebSite",
       name: siteConfig.name,
-      alternateName: siteConfig.shortName,
       description: siteConfig.description,
       url: siteConfig.url,
       inLanguage: "en-US",
-      publisher: {
-        "@type": "Person",
-        name: siteConfig.creator,
-        url: siteConfig.authors[0]?.url,
-      },
-    },
-    {
-      "@type": "SoftwareApplication",
-      name: siteConfig.name,
-      applicationCategory: "DeveloperApplication",
-      operatingSystem: "Any",
-      url: siteConfig.url,
-      description: siteConfig.description,
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD",
-      },
-      author: {
-        "@type": "Person",
-        name: siteConfig.creator,
-        url: siteConfig.authors[0]?.url,
-      },
+      publisher: { "@id": `${siteConfig.url}/#organization` },
     },
   ],
 };
@@ -68,7 +53,7 @@ export default function RootLayout({
         >
           <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }}
           />
           {children}
           <TailwindIndicator />
@@ -86,8 +71,8 @@ export const viewport: Viewport = {
   userScalable: true,
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f1eb" },
-    { media: "(prefers-color-scheme: dark)", color: "#12141a" },
+    { media: "(prefers-color-scheme: light)", color: siteConfig.colors.light },
+    { media: "(prefers-color-scheme: dark)", color: siteConfig.colors.dark },
   ],
 };
 
@@ -104,9 +89,6 @@ export const metadata: Metadata = {
   publisher: siteConfig.publisher,
   applicationName: siteConfig.shortName,
   referrer: "origin-when-cross-origin",
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: siteConfig.robots.index,
     follow: siteConfig.robots.follow,
@@ -118,26 +100,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteConfig.url,
-    title: siteConfig.name,
-    description: siteConfig.description,
     siteName: siteConfig.name,
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1200,
-        height: 630,
-        alt: siteConfig.name,
-      },
-    ],
+    images: [{ ...siteConfig.ogImage, alt: siteConfig.name }],
   },
   twitter: {
-    card: "summary_large_image",
-    title: siteConfig.name,
-    description: siteConfig.description,
+    card: siteConfig.ogImage.width >= 1200 ? "summary_large_image" : "summary",
     site: siteConfig.twitter.site,
     creator: siteConfig.twitter.handle,
-    images: [siteConfig.ogImage],
   },
   icons: {
     icon: [

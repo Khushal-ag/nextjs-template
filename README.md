@@ -46,9 +46,9 @@ Then open [localhost:3000](http://localhost:3000) and edit `src/config/site.ts`.
 | ---- | ------- | ------------ |
 | 01 | `bun install` | Dependencies + Husky hooks |
 | 02 | `bun dev` | Turbopack, Cache Components on |
-| 03 | `bun run validate` | Lint, types, Prettier, production build |
+| 03 | `bun run validate` | Lint, types, Prettier, tests, production build |
 
-> Node.js ≥ 20.20.2. Prefers [bun](https://bun.sh/); npm, yarn, and pnpm work too (drop `bun.lock` first).
+> Node.js ≥ 22.21. Prefers [bun](https://bun.sh/); npm, yarn, and pnpm work too (drop `bun.lock` first).
 
 ## What's included
 
@@ -81,7 +81,8 @@ Keep the toggle, restyle the variables, or remove `client-components.tsx` if you
 | `lint:fix` | ESLint with auto-fix |
 | `type-check` | TypeScript only |
 | `fmt` / `fmt:check` | Prettier write / check |
-| `validate` | Lint + format check + build |
+| `test` | `node:test` files in `tests/` |
+| `validate` | Lint + format check + tests + build |
 | `ui` | shadcn CLI |
 | `clean` / `cleani` | Clear `.next` / reinstall |
 
@@ -92,7 +93,7 @@ src/
 ├── app/                 # Routes, layout, SEO (robots, sitemap)
 ├── components/          # Shared UI (theme provider)
 ├── config/site.ts       # Name, URL, SEO, links — edit after fork
-├── lib/                 # Utilities, fonts
+├── lib/                 # Utilities, fonts, JSON-LD
 └── styles/globals.css   # Design tokens + Tailwind @theme
 ```
 
@@ -103,6 +104,12 @@ src/
 3. Replace `src/app/page.tsx` with your product
 4. Set `NEXT_PUBLIC_SITE_URL` in `.env` when needed (see `.env.example`)
 5. For remote `next/image` hosts: `NEXT_PUBLIC_IMAGE_HOSTS=images.example.com,cdn.example.org`
+
+## Coding rules
+
+[`AGENTS.md`](AGENTS.md) holds the rules coding agents follow, and ships with every new project.
+
+When you change a file the playbook inlines (configs, `AGENTS.md`, the app shell), change the playbook too, then run the CLI test.
 
 ## Convert another project
 
